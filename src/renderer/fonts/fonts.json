@@ -1,0 +1,565 @@
+{
+  "families": [
+    {
+      "family": "Shippori Mincho",
+      "label": "しっぽり明朝 / Shippori Mincho",
+      "group": "jp-serif",
+      "weights": [400, 500, 700, 800],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ShipporiMincho-OFL.txt",
+      "files": [
+        "files/ShipporiMincho-Regular.woff2",
+        "files/ShipporiMincho-Medium.woff2",
+        "files/ShipporiMincho-Bold.woff2",
+        "files/ShipporiMincho-ExtraBold.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Shippori Mincho B1",
+      "label": "しっぽり明朝 B1 / Shippori Mincho B1",
+      "group": "jp-serif",
+      "weights": [400, 700],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ShipporiMinchoB1-OFL.txt",
+      "files": [
+        "files/ShipporiMinchoB1-Regular.woff2",
+        "files/ShipporiMinchoB1-Bold.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Zen Old Mincho",
+      "label": "Zen オールド明朝 / Zen Old Mincho",
+      "group": "jp-serif",
+      "weights": [400, 700, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZenOldMincho-OFL.txt",
+      "files": [
+        "files/ZenOldMincho-Regular.woff2",
+        "files/ZenOldMincho-Bold.woff2",
+        "files/ZenOldMincho-Black.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Kaisei Decol",
+      "label": "カイセイ デコール / Kaisei Decol",
+      "group": "jp-serif",
+      "weights": [400, 700],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/KaiseiDecol-OFL.txt",
+      "files": [
+        "files/KaiseiDecol-Regular.woff2",
+        "files/KaiseiDecol-Bold.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Zen Antique",
+      "label": "Zen アンティーク / Zen Antique",
+      "group": "jp-serif",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZenAntique-OFL.txt",
+      "files": [
+        "files/ZenAntique-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Yuji Syuku",
+      "label": "ユウジ シュク / Yuji Syuku",
+      "group": "jp-serif",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/YujiSyuku-OFL.txt",
+      "files": [
+        "files/YujiSyuku-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Noto Serif JP",
+      "label": "源ノ明朝 / Noto Serif JP",
+      "group": "jp-serif",
+      "variable": [200, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/NotoSerifJP-OFL.txt",
+      "files": [
+        "files/NotoSerifJP-VF.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Zen Maru Gothic",
+      "label": "Zen 丸ゴシック / Zen Maru Gothic",
+      "group": "jp-sans",
+      "weights": [300, 400, 500, 700, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZenMaruGothic-OFL.txt",
+      "files": [
+        "files/ZenMaruGothic-Light.woff2",
+        "files/ZenMaruGothic-Regular.woff2",
+        "files/ZenMaruGothic-Medium.woff2",
+        "files/ZenMaruGothic-Bold.woff2",
+        "files/ZenMaruGothic-Black.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Zen Kaku Gothic New",
+      "label": "Zen 角ゴシック New / Zen Kaku Gothic New",
+      "group": "jp-sans",
+      "weights": [400, 700, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZenKakuGothicNew-OFL.txt",
+      "files": [
+        "files/ZenKakuGothicNew-Regular.woff2",
+        "files/ZenKakuGothicNew-Bold.woff2",
+        "files/ZenKakuGothicNew-Black.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Noto Sans JP",
+      "label": "源ノ角ゴシック / Noto Sans JP",
+      "group": "jp-sans",
+      "variable": [100, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/NotoSansJP-OFL.txt",
+      "files": [
+        "files/NotoSansJP-VF.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Murecho",
+      "label": "ムレチョ / Murecho",
+      "group": "jp-sans",
+      "variable": [100, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Murecho-OFL.txt",
+      "files": [
+        "files/Murecho-VF.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Klee One",
+      "label": "クレー One / Klee One",
+      "group": "jp-display",
+      "weights": [400, 600],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/KleeOne-OFL.txt",
+      "files": [
+        "files/KleeOne-Regular.woff2",
+        "files/KleeOne-SemiBold.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Zen Kurenaido",
+      "label": "Zen 紅道 / Zen Kurenaido",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZenKurenaido-OFL.txt",
+      "files": [
+        "files/ZenKurenaido-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Hachi Maru Pop",
+      "label": "はちまるポップ / Hachi Maru Pop",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/HachiMaruPop-OFL.txt",
+      "files": [
+        "files/HachiMaruPop-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Yusei Magic",
+      "label": "油性マジック / Yusei Magic",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/YuseiMagic-OFL.txt",
+      "files": [
+        "files/YuseiMagic-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "DotGothic16",
+      "label": "ドットゴシック16 / DotGothic16",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/DotGothic16-OFL.txt",
+      "files": [
+        "files/DotGothic16-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Dela Gothic One",
+      "label": "デラゴシック One / Dela Gothic One",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/DelaGothicOne-OFL.txt",
+      "files": [
+        "files/DelaGothicOne-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Reggae One",
+      "label": "レゲエ One / Reggae One",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ReggaeOne-OFL.txt",
+      "files": [
+        "files/ReggaeOne-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "RocknRoll One",
+      "label": "ロックンロール One / RocknRoll One",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/RocknRollOne-OFL.txt",
+      "files": [
+        "files/RocknRollOne-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Potta One",
+      "label": "ポッタ One / Potta One",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/PottaOne-OFL.txt",
+      "files": [
+        "files/PottaOne-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Mochiy Pop One",
+      "label": "もちぃポップ One / Mochiy Pop One",
+      "group": "jp-display",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/MochiyPopOne-OFL.txt",
+      "files": [
+        "files/MochiyPopOne-Regular.woff2"
+      ],
+      "sample": "さようなら、花泥棒さん"
+    },
+    {
+      "family": "Noto Sans SC",
+      "label": "思源黑体 / Noto Sans SC",
+      "group": "cn",
+      "variable": [100, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/NotoSansSC-OFL.txt",
+      "files": [
+        "files/NotoSansSC-VF.woff2"
+      ],
+      "sample": "下花园 → 地铁朱辛庄站"
+    },
+    {
+      "family": "Noto Serif SC",
+      "label": "思源宋体 / Noto Serif SC",
+      "group": "cn",
+      "variable": [200, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/NotoSerifSC-OFL.txt",
+      "files": [
+        "files/NotoSerifSC-VF.woff2"
+      ],
+      "sample": "下花园 → 地铁朱辛庄站"
+    },
+    {
+      "family": "ZCOOL KuaiLe",
+      "label": "站酷快乐体 / ZCOOL KuaiLe",
+      "group": "cn",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZCOOLKuaiLe-OFL.txt",
+      "files": [
+        "files/ZCOOLKuaiLe-Regular.woff2"
+      ],
+      "sample": "下花园 → 地铁朱辛庄站"
+    },
+    {
+      "family": "ZCOOL QingKe HuangYou",
+      "label": "站酷庆科黄油体 / ZCOOL QingKe HuangYou",
+      "group": "cn",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZCOOLQingKeHuangYou-OFL.txt",
+      "files": [
+        "files/ZCOOLQingKeHuangYou-Regular.woff2"
+      ],
+      "sample": "下花园 → 地铁朱辛庄站"
+    },
+    {
+      "family": "ZCOOL XiaoWei",
+      "label": "站酷小薇LOGO体 / ZCOOL XiaoWei",
+      "group": "cn",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ZCOOLXiaoWei-OFL.txt",
+      "files": [
+        "files/ZCOOLXiaoWei-Regular.woff2"
+      ],
+      "sample": "下花园 → 地铁朱辛庄站"
+    },
+    {
+      "family": "Ma Shan Zheng",
+      "label": "马善政毛笔楷书 / Ma Shan Zheng",
+      "group": "cn",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/MaShanZheng-OFL.txt",
+      "files": [
+        "files/MaShanZheng-Regular.woff2"
+      ],
+      "sample": "下花园 → 地铁朱辛庄站"
+    },
+    {
+      "family": "Barlow Condensed",
+      "label": "窄体无衬线 / Barlow Condensed",
+      "group": "latin",
+      "weights": [500, 600, 700, 800, 900],
+      "italic": true,
+      "italicWeights": [600, 700, 800, 900],
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/BarlowCondensed-OFL.txt",
+      "files": [
+        "files/BarlowCondensed-Medium.woff2",
+        "files/BarlowCondensed-SemiBold.woff2",
+        "files/BarlowCondensed-Bold.woff2",
+        "files/BarlowCondensed-ExtraBold.woff2",
+        "files/BarlowCondensed-Black.woff2",
+        "files/BarlowCondensed-SemiBoldItalic.woff2",
+        "files/BarlowCondensed-BoldItalic.woff2",
+        "files/BarlowCondensed-ExtraBoldItalic.woff2",
+        "files/BarlowCondensed-BlackItalic.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Oswald",
+      "label": "窄体粗黑 / Oswald",
+      "group": "latin",
+      "variable": [200, 700],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Oswald-OFL.txt",
+      "files": [
+        "files/Oswald-VF.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Bebas Neue",
+      "label": "大写窄体 / Bebas Neue",
+      "group": "latin",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/BebasNeue-OFL.txt",
+      "files": [
+        "files/BebasNeue-Regular.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Orbitron",
+      "label": "科幻几何 / Orbitron",
+      "group": "latin",
+      "variable": [400, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Orbitron-OFL.txt",
+      "files": [
+        "files/Orbitron-VF.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Rajdhani",
+      "label": "科技方圆 / Rajdhani",
+      "group": "latin",
+      "weights": [500, 600, 700],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Rajdhani-OFL.txt",
+      "files": [
+        "files/Rajdhani-Medium.woff2",
+        "files/Rajdhani-SemiBold.woff2",
+        "files/Rajdhani-Bold.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Michroma",
+      "label": "宽体科技 / Michroma",
+      "group": "latin",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Michroma-OFL.txt",
+      "files": [
+        "files/Michroma-Regular.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Syncopate",
+      "label": "宽体大写 / Syncopate",
+      "group": "latin",
+      "weights": [400, 700],
+      "italic": false,
+      "license": "Apache-2.0",
+      "licenseFile": "licenses/Syncopate-LICENSE.txt",
+      "files": [
+        "files/Syncopate-Regular.woff2",
+        "files/Syncopate-Bold.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Montserrat",
+      "label": "几何无衬线 / Montserrat",
+      "group": "latin",
+      "variable": [100, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Montserrat-OFL.txt",
+      "files": [
+        "files/Montserrat-VF.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Outfit",
+      "label": "现代几何 / Outfit",
+      "group": "latin",
+      "variable": [100, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Outfit-OFL.txt",
+      "files": [
+        "files/Outfit-VF.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Teko",
+      "label": "窄体科技 / Teko",
+      "group": "latin",
+      "variable": [300, 700],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Teko-OFL.txt",
+      "files": [
+        "files/Teko-VF.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Big Shoulders Display",
+      "label": "芝加哥窄体 / Big Shoulders Display",
+      "group": "latin",
+      "variable": [100, 900],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/BigShouldersDisplay-OFL.txt",
+      "files": [
+        "files/BigShouldersDisplay-VF.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Anton",
+      "label": "重磅窄体 / Anton",
+      "group": "latin",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/Anton-OFL.txt",
+      "files": [
+        "files/Anton-Regular.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Russo One",
+      "label": "硬朗粗黑 / Russo One",
+      "group": "latin",
+      "weights": [400],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/RussoOne-OFL.txt",
+      "files": [
+        "files/RussoOne-Regular.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    },
+    {
+      "family": "Chakra Petch",
+      "label": "泰式科技 / Chakra Petch",
+      "group": "latin",
+      "weights": [500, 600, 700],
+      "italic": false,
+      "license": "OFL-1.1",
+      "licenseFile": "licenses/ChakraPetch-OFL.txt",
+      "files": [
+        "files/ChakraPetch-Medium.woff2",
+        "files/ChakraPetch-SemiBold.woff2",
+        "files/ChakraPetch-Bold.woff2"
+      ],
+      "sample": "645 899 0123456789"
+    }
+  ]
+}

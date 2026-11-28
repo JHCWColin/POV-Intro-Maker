@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' pov:; img-src 'self' pov: data: blob:; media-src 'self' pov: blob:; style-src 'self' pov: 'unsafe-inline'; font-src 'self' pov: data:; script-src 'self' pov:; connect-src 'self' pov: blob: data:;">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POV 片头制作器</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="logo">POV</span><span class="bt">片头制作器</span></div>
+    <input id="projName" class="pname" spellcheck="false" title="工程名称">
+    <div class="tb-group">
+      <button class="tbtn" id="btnNew" title="新建工程 (Ctrl+N)">新建</button>
+      <button class="tbtn" id="btnOpen" title="打开工程 (Ctrl+O)">打开</button>
+      <button class="tbtn" id="btnSave" title="保存工程 (Ctrl+S)">保存</button>
+      <span class="sep"></span>
+      <button class="tbtn" id="btnUndo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
+      <button class="tbtn" id="btnRedo" title="重做 (Ctrl+Shift+Z)">↷ 重做</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="status" id="statusLine"></div>
+    <button class="tbtn ghost" id="btnAbout" title="关于 / 系统信息">ⓘ</button>
+    <button class="tbtn primary" id="btnExport">导出视频</button>
+  </header>
+
+  <aside id="bin">
+    <div class="pane-h"><span>素材库</span><div class="pane-ha"><button class="mini" id="btnImport" title="导入视频素材">＋ 导入</button><button class="mini" id="btnAuto" title="智能编排：按节拍选段、排镜头、配转场">✦ 一键编排</button></div></div>
+    <div id="binList" class="bin-list"></div>
+    <div id="binDrop" class="bin-drop">拖入视频文件到此处<br><small>MP4 / MOV / MKV / WEBM …</small></div>
+  </aside>
+
+  <main id="stage">
+    <div id="viewport">
+      <div id="canvasWrap"><canvas id="pv" width="1280" height="720"></canvas><div id="pvBusy" class="pv-busy" hidden></div></div>
+    </div>
+    <div id="transport">
+      <button class="tr" id="btnStart" title="回到开头 (Home)">⏮</button>
+      <button class="tr main" id="btnPlay" title="播放 / 暂停 (空格)">▶</button>
+      <button class="tr" id="btnStep" title="下一帧 (→)  上一帧 (←)">⏭</button>
+      <div class="tc" id="tcLabel">00:00.00</div>
+      <div class="tc dim" id="tcTotal">/ 00:26.88</div>
+      <span class="sep"></span>
+      <label class="tgl"><input type="checkbox" id="chkLoop"> 循环</label>
+      <label class="tgl"><input type="checkbox" id="chkSnap" checked> 吸附节拍</label>
+      <div class="spacer"></div>
+      <label class="tgl" title="预览分辨率（仅影响预览，不影响导出）">预览 <select id="selPrev"><option value="540">540p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select></label>
+      <button class="tr" id="btnSnap" title="保存当前帧为 PNG">📷</button>
+    </div>
+  </main>
+
+  <aside id="inspector">
+    <nav id="tabs"></nav>
+    <div id="tabBody"></div>
+  </aside>
+
+  <section id="timeline">
+    <div class="tl-h">
+      <span class="tl-title">时间线</span>
+      <div class="tl-tools">
+        <button class="mini" id="tlSplit" title="在播放头处分割镜头 (S)">✂ 分割</button>
+        <button class="mini" id="tlDel" title="删除镜头 (Delete)">🗑 删除</button>
+        <button class="mini" id="tlLeft" title="前移">◀</button>
+        <button class="mini" id="tlRight" title="后移">▶</button>
+        <span class="sep"></span>
+        <label class="zoom">缩放 <input type="range" id="tlZoom" min="0" max="1" step="0.01" value="0"></label>
+      </div>
+      <div class="spacer"></div>
+      <div class="tl-info" id="tlInfo"></div>
+    </div>
+    <div class="tl-scroll" id="tlScroll">
+      <div class="tl-inner" id="tlInner">
+        <canvas id="tlRuler" class="tl-ruler"></canvas>
+        <div id="tlShots" class="tl-shots"></div>
+        <canvas id="tlWave" class="tl-wave"></canvas>
+        <div id="tlPlayhead" class="tl-playhead"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="dropVeil" hidden><div>松开鼠标导入素材</div></div>
+<script type="module" src="js/ui/app.js"></script>
+</body>
+</html>

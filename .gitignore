@@ -1,0 +1,22 @@
+# 依赖与打包产物
+/node_modules/
+/dist/
+
+# 本地试片素材、工程与导出
+/_work/
+/_shots/
+/samples/
+/成片/
+*.povproj
+
+# 本地配置、缓存与日志
+.env
+.env.*
+!.env.example
+.cache/
+__pycache__/
+*.pyc
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store

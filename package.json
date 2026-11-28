@@ -1,0 +1,22 @@
+{
+  "name": "pov-intro-maker",
+  "productName": "POV Intro Maker",
+  "version": "1.0.0",
+  "description": "POV 公交片头制作器 — 一键生成电影感 POV 片头（Electron + FFmpeg + WebGL/Canvas）",
+  "main": "src/main/main.js",
+  "author": "POV Intro Maker",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icon": "python scripts/make-icon.py",
+    "pack": "node scripts/pack.js",
+    "render": "electron . --render",
+    "test:audio": "node tools/test-audio.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "45.5.0"
+  },
+  "type": "commonjs"
+}
