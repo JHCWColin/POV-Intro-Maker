@@ -1,5 +1,6 @@
 // 右侧检查器：信息 · 音乐 · 风格 · 调色 · 镜头 · 导出
 import { h, clear, section, row, slider, textInput, numInput, selectBox, toggle, colorInput, segmented, button, makeSync, toast, fmtDur, basename, trackPointer } from '../dom.js';
+import { iconButton } from '../icons.js';
 import { LOOKS, LOOK_CATS, FILTER_MODES, getLook } from '../engine/grade.js';
 import { TRANSITIONS, CAM_MOVES } from '../engine/scene.js';
 import { TEMPLATES } from '../engine/templates/index.js';
@@ -36,8 +37,10 @@ export class Inspector {
     try { const r = await fetch('fonts/fonts.json'); this.fonts = (await r.json()).families || []; } catch (e) { console.warn('fonts.json', e); }
     try { this.encoders = await this.api.invoke('sys:encoders'); } catch (_) { this.encoders = { libx264: true, hw: {} }; }
     for (const [id, label] of this.tabs) {
-      const t = h('div', { class: 'tab', dataset: { id } }, label); t.addEventListener('click', () => this.show(id)); this.tabsEl.append(t);
-      const p = h('div', { class: 'panel', dataset: { id } }); this.panels[id] = p; this.bodyEl.append(p);
+      const t = h('button', { type: 'button', class: 'tab', dataset: { id }, 'aria-controls': `inspector-${id}` }, label);
+      t.addEventListener('click', () => this.show(id));
+      this.tabsEl.append(t);
+      const p = h('div', { id: `inspector-${id}`, class: 'panel', dataset: { id } }); this.panels[id] = p; this.bodyEl.append(p);
     }
     this.buildInfo(); this.buildMusic(); this.buildStyle(); this.buildGrade(); this.buildExport(); this.buildShot();
     this.show('info');
@@ -47,7 +50,19 @@ export class Inspector {
     });
   }
 
-  show(id) { this.tab = id; for (const t of this.tabsEl.children) t.classList.toggle('on', t.dataset.id === id); for (const [k, p] of Object.entries(this.panels)) p.classList.toggle('on', k === id); if (id === 'shot') this.buildShot(); this.store.ui.tab = id; }
+  show(id) {
+    const changed = this.tab !== id;
+    this.tab = id;
+    for (const t of this.tabsEl.children) {
+      const active = t.dataset.id === id;
+      t.classList.toggle('on', active);
+      t.setAttribute('aria-pressed', String(active));
+    }
+    for (const [k, p] of Object.entries(this.panels)) p.classList.toggle('on', k === id);
+    if (id === 'shot') this.buildShot();
+    if (changed) this.bodyEl.scrollTop = 0;
+    this.store.ui.tab = id;
+  }
 
   // ---------- 通用绑定 ----------
   T(path, opts = {}) { return textInput(this.S, { get: () => getPath(this.store.p, path), set: (v) => this.store.update((p) => setPath(p, path, v), { key: path }), ...opts }); }
@@ -84,7 +99,7 @@ export class Inspector {
         row('城市', this.T('info.city', { placeholder: '可选' })), row('地点', this.T('info.location', { placeholder: '可选' })),
         row('日期', this.T('info.date', { placeholder: '如 2026.11.28' })), row('拍摄者', this.T('info.shooter', { placeholder: '可选' })),
         row('系列名', this.T('info.series', { placeholder: 'POV' })), row('口号', this.T('info.tagline', { placeholder: '可选，片尾显示' })),
-      ], { open: false }),
+      ]),
       section('背景音乐', [
         row('歌名', this.T('info.songTitle', { placeholder: '日文歌名' })),
         row('歌手', this.T('info.songArtist', { placeholder: '如 メル / 初音ミク' })),
@@ -104,12 +119,18 @@ export class Inspector {
         const k = h('input', { class: 'tx', placeholder: '名称', value: ex.k || '', style: { width: '90px' } }); const v = h('input', { class: 'tx', placeholder: '内容', value: ex.v || '' });
         k.addEventListener('input', () => this.store.update((p) => { p.info.extra[i].k = k.value; }, { key: 'extra' + i }));
         v.addEventListener('input', () => this.store.update((p) => { p.info.extra[i].v = v.value; }, { key: 'extra' + i }));
-        box.append(h('div', { class: 'inline' }, k, v, button('✕', () => { this.store.update((p) => { p.info.extra.splice(i, 1); }, { structure: true }); render(); }, { cls: 'sm' })));
+        box.append(h('div', { class: 'inline' }, k, v, iconButton('trash', '删除此信息卡', () => {
+          this.store.update((p) => { p.info.extra.splice(i, 1); }, { structure: true });
+          render();
+        }, 'btn sm')));
       });
-      box.append(button('＋ 添加自定义信息卡', () => { this.store.update((p) => { (p.info.extra = p.info.extra || []).push({ k: '', v: '' }); }, { structure: true }); render(); }, { cls: 'sm' }));
+      box.append(h('div', { class: 'btns' }, iconButton('plus', '添加自定义信息卡', () => {
+        this.store.update((p) => { (p.info.extra = p.info.extra || []).push({ k: '', v: '' }); }, { structure: true });
+        render();
+      }, 'btn sm')));
     };
     render(); this.S.add(() => { const n = (this.store.p.info.extra || []).length; if (box.querySelectorAll('.inline').length !== n) render(); });
-    return section('自定义信息卡', [box, h('div', { class: 'note' }, '最多显示 5 张车辆信息卡（车牌/车型/编号/运营/地点/日期/自定义 按此顺序）。')], { open: false });
+    return section('自定义信息卡', [box, h('div', { class: 'note' }, '最多显示 5 张车辆信息卡（车牌/车型/编号/运营/地点/日期/自定义 按此顺序）。')]);
   }
 
   // ================= 音乐 =================
@@ -143,7 +164,7 @@ export class Inspector {
           button('BPM ×2', () => lockGrid((grid() ? grid().bpm : 120) * 2, grid() ? grid().t0 : 0), { cls: 'sm' }),
           button('BPM ÷2', () => lockGrid((grid() ? grid().bpm : 120) / 2, grid() ? grid().t0 : 0), { cls: 'sm' }),
           button('重新检测', () => { this.store.update((p) => { p.music.gridLocked = false; p.music.bpm = null; p.music.t0 = null; }, { key: 'music.grid' }); }, { cls: 'sm' })),
-        h('div', { class: 'note' }, '自动检测通常已足够准确；检测不准时可手动输入，或移动播放头到某个重拍后点「播放头设为首拍」。时间线上的蓝色刻度即节拍。'),
+        h('div', { class: 'note' }, '检测不准时可手动输入，或移动播放头到某个重拍后点击「播放头设为首拍」。节拍标记显示在时间线上。'),
       ]),
     );
   }
@@ -172,7 +193,7 @@ export class Inspector {
     const sw = h('div', { class: 'swatches' }); const drawSw = () => { clear(sw); for (const c of ACCENTS) { const el = h('div', { class: 'sw' + (st.p.theme.accent.toLowerCase() === c ? ' on' : ''), style: { background: c }, title: c }); el.addEventListener('click', () => { st.update((p) => { p.theme.accent = c; }, { key: 'theme.accent' }); drawSw(); }); sw.append(el); } };
     drawSw(); this.S.add(drawSw);
     P.append(
-      section('主题色', [sw, this.CP('theme.accent', '自定义主题色'), h('div', { class: 'note' }, '主题色会驱动文字渐变、光效、转场光边、粒子与唱片着色；默认浅蓝。')]),
+      section('片头主题色', [sw, this.CP('theme.accent', '自定义主题色'), h('div', { class: 'note' }, '主题色会驱动文字渐变、光效、转场光边、粒子与唱片着色；默认浅蓝。')]),
       section('片头模板', [row('模板', this.SEL('template.id', TEMPLATES.map((t) => ({ value: t.id, label: t.name })))), this.TG('theme.hud', '取景框 HUD（REC / 时码 / 节拍进度）'), this.SL('theme.scrim', { min: 0, max: 1, step: 0.01, label: '文字衬底暗化', def: 0.5, fmt: (v) => Math.round(v * 100) + '%' }), this.TG('theme.coverTint', '唱片封面套用主题色')]),
       section('光效与质感', [
         this.SL('theme.glow', { min: 0, max: 2, step: 0.01, label: '辉光 / 星芒强度', def: 1, fmt: (v) => v.toFixed(2) }),
@@ -183,7 +204,7 @@ export class Inspector {
       section('粒子', [
         this.SL('theme.particles.petal', { min: 0, max: 2, step: 0.05, label: '花瓣', def: 1, fmt: (v) => v.toFixed(2) }), this.SL('theme.particles.bokeh', { min: 0, max: 2, step: 0.05, label: '光斑', def: 1, fmt: (v) => v.toFixed(2) }),
         this.SL('theme.particles.sparkle', { min: 0, max: 2, step: 0.05, label: '星芒', def: 1, fmt: (v) => v.toFixed(2) }), this.SL('theme.particles.dust', { min: 0, max: 2, step: 0.05, label: '尘埃', def: 1, fmt: (v) => v.toFixed(2) }),
-      ], { open: false }),
+      ]),
       section('字体（已离线打包）', [
         h('div', { class: 'note' }, '线路号数字字体'), this.fontPicker('theme.fonts.number', ['latin'], 'num'),
         this.TG('theme.fonts.numberItalic', '线路号使用斜体'),
@@ -192,7 +213,7 @@ export class Inspector {
         h('div', { class: 'divider' }), h('div', { class: 'note' }, '日文字体（歌名 / 作者）— 建议明朝体'), this.fontPicker('theme.fonts.jp', ['jp-serif', 'jp-sans', 'jp-display'], 'jp'),
         h('div', { class: 'divider' }), h('div', { class: 'note' }, '中文字体（站名 / 信息卡，含简体）'), this.fontPicker('theme.fonts.cn', ['cn', 'jp-sans'], 'cn'),
         h('div', { class: 'divider' }), h('div', { class: 'note' }, '标签字体（REC / FROM / TO …）'), this.fontPicker('theme.fonts.label', ['latin'], 'num'),
-      ], { open: false }),
+      ]),
     );
     // select 的值是字符串：numberWeight 需要转成数字
     const wSel = P.querySelector('select'); void wSel;
@@ -232,10 +253,13 @@ export class Inspector {
     const sp = (k, def) => (st.p.grade.adjust && st.p.grade.adjust.split ? st.p.grade.adjust.split[k] : def);
     const setS = (k, v) => st.update((p) => { const a = ensureAdj(p); a.split = a.split || { shadow: '#3b6cff', highlight: '#ffd7a0', amount: 0, balance: 0 }; a.split[k] = v; }, { key: 'grade.split.' + k });
 
-    const bandsBox = h('div', { class: 'sb', style: { padding: 0 } });
+    const bandsBox = h('div', { class: 'bands' });
     BAND_LABELS.forEach(([lab, col], i) => {
       const bs = (j, name, min, max) => slider(this.S, { label: name, min, max, step: 0.005, def: 0, fmt: (v) => v.toFixed(2), get: () => (st.p.grade.adjust && st.p.grade.adjust.bands && st.p.grade.adjust.bands[i] ? st.p.grade.adjust.bands[i][j] : 0) || 0, set: (v) => st.update((p) => { const a = ensureAdj(p); a.bands = a.bands || Array.from({ length: 8 }, () => [0, 0, 0]); a.bands[i][j] = v; }, { key: `grade.band${i}.${j}` }) });
-      bandsBox.append(h('details', { class: 'sec' }, h('summary', null, h('span', { class: 'st' }, h('span', { style: { display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', background: col, marginRight: '8px' } }), lab)), h('div', { class: 'sb' }, bs(0, '色相偏移', -0.12, 0.12), bs(1, '饱和度', -1, 1), bs(2, '明度', -1, 1))));
+      const dot = h('span', { class: 'band-dot', style: { background: col }, 'aria-hidden': 'true' });
+      bandsBox.append(h('div', { class: 'band' },
+        h('h3', { class: 'band-title' }, dot, lab),
+        bs(0, '色相偏移', -0.12, 0.12), bs(1, '饱和度', -1, 1), bs(2, '明度', -1, 1)));
     });
 
     P.append(
@@ -247,23 +271,24 @@ export class Inspector {
         h('div', { class: 'note' }, '自动分析每段素材的亮度分布与白平衡，再叠加上方风格。想要纯粹的颜色滤镜时可把强度调低。'),
       ]),
       filterSec,
-      section('基础', [AS('ev', '曝光 EV', -2, 2), AS('temp', '色温（冷 ← → 暖）'), AS('tint', '色调（绿 ← → 品红）'), AS('contrast', '对比度'), AS('saturation', '饱和度'), AS('vibrance', '自然饱和度'), AS('hue', '色相旋转', -180, 180)], { open: false }),
-      section('光影', [AS('highlights', '高光'), AS('shadows', '阴影'), AS('whites', '白色色阶'), AS('blacks', '黑色色阶'), AS('fade', '褪色（抬黑）', 0, 1), AS('sharpen', '锐化', 0, 1.5)], { open: false }),
+      section('基础', [AS('ev', '曝光 EV', -2, 2), AS('temp', '色温（冷 ← → 暖）'), AS('tint', '色调（绿 ← → 品红）'), AS('contrast', '对比度'), AS('saturation', '饱和度'), AS('vibrance', '自然饱和度'), AS('hue', '色相旋转', -180, 180)]),
+      section('光影', [AS('highlights', '高光'), AS('shadows', '阴影'), AS('whites', '白色色阶'), AS('blacks', '黑色色阶'), AS('fade', '褪色（抬黑）', 0, 1), AS('sharpen', '锐化', 0, 1.5)]),
       section('分离色调', [
         row('阴影色', colorInput(this.S, { get: () => sp('shadow', '#3b6cff'), set: (v) => setS('shadow', v) })), row('高光色', colorInput(this.S, { get: () => sp('highlight', '#ffd7a0'), set: (v) => setS('highlight', v) })),
         slider(this.S, { label: '强度', min: 0, max: 1, step: 0.01, def: 0, get: () => sp('amount', 0), set: (v) => setS('amount', v), fmt: (v) => Math.round(v * 100) + '%' }),
         slider(this.S, { label: '平衡', min: -1, max: 1, step: 0.01, def: 0, get: () => sp('balance', 0), set: (v) => setS('balance', v) }),
-      ], { open: false }),
+      ]),
       section('通透 / 雾化', [
         row('雾化色', colorInput(this.S, { get: () => hz('color', '#d9efff'), set: (v) => setH('color', v) })),
         slider(this.S, { label: '雾化强度', min: 0, max: 0.6, step: 0.005, def: 0, get: () => hz('amount', 0), set: (v) => setH('amount', v), fmt: (v) => Math.round(v * 100) + '%' }),
-      ], { open: false }),
-      section('色彩混合器（分色相）', [bandsBox], { open: false }),
+      ]),
+      section('色彩混合器（分色相）', [bandsBox]),
       section('3D LUT', [
-        h('div', { class: 'btns' }, button('导入 .cube', () => this.actions.importLut(), { cls: 'sm' }), button('清除', () => { st.update((p) => { p.grade.lutPath = ''; }, { key: 'grade.lutPath' }); }, { cls: 'sm' })),
+        h('div', { class: 'btns' }, button('导入 .cube', () => this.actions.importLut(), { cls: 'sm' }),
+          iconButton('close', '清除 LUT', () => { st.update((p) => { p.grade.lutPath = ''; }, { key: 'grade.lutPath' }); }, 'btn sm')),
         h('div', { class: 'kv' }, h('b', null, '当前'), h('span', { id: 'lutName' }, '无')),
         this.SL('grade.lutAmount', { min: 0, max: 1, step: 0.01, label: 'LUT 强度', def: 1, fmt: (v) => Math.round(v * 100) + '%' }),
-      ], { open: false }),
+      ]),
       h('div', { class: 'btns' }, button('重置所有微调', () => { st.update((p) => { p.grade.adjust = {}; p.grade.look = 'none'; p.grade.intensity = 1; }, { key: 'grade.reset' }); this.S.run(); }, { cls: 'sm' })),
     );
     this.S.add(() => { const el = P.querySelector('#lutName'); if (el) el.textContent = st.p.grade.lutPath ? basename(st.p.grade.lutPath) : '无'; });
@@ -320,19 +345,49 @@ export class Inspector {
   async buildShot() {
     const P = this.panels.shot; if (!P) return; clear(P); this.shotS = makeSync();
     const st = this.store; const s = st.shot(st.ui.selShot);
-    if (!s) { P.append(h('div', { class: 'note', style: { padding: '14px 4px' } }, h('b', null, '尚未选择镜头'), h('br'), '在下方时间线中点击一个镜头，即可调整它的入点、速度、运镜、转场与构图。', h('br'), h('br'), '也可以点素材库顶部的「✦ 一键编排」自动生成。')); return; }
+    if (!s) { P.append(h('div', { class: 'note', style: { padding: '14px 4px' } }, h('b', null, '尚未选择镜头'), h('br'), '在时间线中选择镜头，调整入点、速度、运镜、转场与构图。', h('br'), '可在素材库使用「一键编排」生成镜头。')); return; }
     const clip = st.clip(s.clipId); const r = clip ? this.rt.get(clip.id) : null; const SS = this.shotS; const idx = st.shotsSorted().findIndex((q) => q.id === s.id);
     const U = (fn, key) => st.update((p) => { const q = p.shots.find((x) => x.id === s.id); if (q) fn(q, p); }, { key: key || ('shot:' + s.id) });
     const G = (fn) => () => { const q = st.shot(s.id); return q ? fn(q) : 0; };
 
     // 入点条
-    const strip = h('canvas', { class: 'score', width: 640, height: 44, style: { width: '100%', height: '44px', borderRadius: '8px', border: '1px solid var(--line2)', background: '#05080d', cursor: 'ew-resize', display: 'block' } });
+    const strip = h('canvas', { class: 'score', width: 640, height: 44 });
+    let drawCount = 0;
     const drawStrip = async () => {
-      const q = st.shot(s.id); if (!q || !clip) return; const c = strip.getContext('2d'); const W = strip.width; const H = strip.height; c.clearRect(0, 0, W, H);
-      const dur = clip.info.duration; c.fillStyle = '#0a111b'; c.fillRect(0, 0, W, H);
-      let ser = r && r.series; if (!ser) { c.fillStyle = '#5d7392'; c.font = '12px sans-serif'; c.fillText('正在分析画面…', 10, 26); try { ser = await getSeries(this.api, this.rt, clip); } catch (_) { /* noop */ } }
-      if (ser) { c.fillStyle = 'rgba(110,190,255,.55)'; for (let i = 0; i < ser.count; i++) { const x = (i / ser.fps) / dur * W; const hh = Math.min(1, ser.frac[i]) * (H - 6); c.fillRect(x, H - hh, Math.max(1, W / ser.count), hh); } }
-      const x0 = q.srcIn / dur * W; const w = Math.max(3, (q.dur * q.speed) / dur * W); c.fillStyle = 'rgba(143,211,255,.28)'; c.fillRect(x0, 0, w, H); c.strokeStyle = '#8fd3ff'; c.lineWidth = 2; c.strokeRect(x0 + 1, 1, w - 2, H - 2);
+      const q = st.shot(s.id);
+      if (!q || !clip) return;
+      const drawId = ++drawCount;
+      const c = strip.getContext('2d');
+      const { width: W, height: H } = strip;
+      const dur = clip.info.duration;
+      const ui = getComputedStyle(strip);
+      const accent = ui.getPropertyValue('--acc').trim();
+      let ser = r && r.series;
+      c.clearRect(0, 0, W, H);
+      if (!ser) {
+        c.fillStyle = ui.getPropertyValue('--tx3').trim();
+        c.font = '12px sans-serif';
+        c.fillText('正在分析画面…', 10, 26);
+        try { ser = await getSeries(this.api, this.rt, clip); } catch (_) { /* noop */ }
+        if (drawId !== drawCount) return;
+        c.clearRect(0, 0, W, H);
+      }
+      c.fillStyle = c.strokeStyle = accent;
+      if (ser) {
+        c.globalAlpha = 0.55;
+        for (let i = 0; i < ser.count; i++) {
+          const x = (i / ser.fps) / dur * W;
+          const hh = Math.min(1, ser.frac[i]) * (H - 6);
+          c.fillRect(x, H - hh, Math.max(1, W / ser.count), hh);
+        }
+      }
+      const x0 = q.srcIn / dur * W;
+      const w = Math.max(3, (q.dur * q.speed) / dur * W);
+      c.globalAlpha = 0.28;
+      c.fillRect(x0, 0, w, H);
+      c.globalAlpha = 1;
+      c.lineWidth = 2;
+      c.strokeRect(x0 + 1, 1, w - 2, H - 2);
     };
     SS.add(drawStrip); const seekStrip = (e) => { const rc = strip.getBoundingClientRect(); const q = st.shot(s.id); const dur = clip.info.duration; const t = Math.max(0, Math.min(dur - q.dur * q.speed, ((e.clientX - rc.left) / rc.width) * dur - (q.dur * q.speed) / 2)); U((x) => { x.srcIn = +t.toFixed(3); }, 'srcIn:' + s.id); };
     strip.addEventListener('pointerdown', (e) => { seekStrip(e); trackPointer(e, { move: seekStrip }); });
@@ -349,9 +404,9 @@ export class Inspector {
     const lookOpts = [{ value: 'inherit', label: '跟随全局' }, ...LOOKS.map((l) => ({ value: l.id, label: `${l.cat} · ${l.name}` }))];
 
     P.append(
-      h('div', { class: 'kv', style: { marginBottom: '10px' } }, h('b', null, '镜头'), h('span', null, `#${idx + 1}  ·  ${clip ? clip.name : '素材丢失'}`)),
+      h('div', { class: 'kv shot-info' }, h('b', null, '镜头'), h('span', null, `#${idx + 1}  ·  ${clip ? clip.name : '素材丢失'}`)),
       section('取景', [
-        h('div', { class: 'note' }, '蓝色曲线 = 画面中「车辆占屏比例」，高处表示公交更大。拖动选框改变入点。'), strip,
+        h('div', { class: 'note' }, '曲线表示画面中车辆的占屏比例，高处表示公交更大。拖动选框改变入点。'), strip,
         h('div', { class: 'btns' }, button('✦ 自动选最佳窗口', async () => { const q = st.shot(s.id); const ser = await getSeries(this.api, this.rt, clip); const w = bestWindow(ser, q.dur * q.speed + 0.1, { from: 0 }); if (w) U((x) => { x.srcIn = +w.start.toFixed(3); x.focus = [Math.min(0.7, Math.max(0.3, w.focus[0])), Math.min(0.68, Math.max(0.36, w.focus[1]))]; }, 'best'); else toast('素材太短', 'warn'); this.shotS.run(); }, { cls: 'sm' })),
         h('div', { class: 'note' }, '构图焦点：点击画面中公交所在位置，镜头推拉会以此为中心。'), pad,
       ]),
@@ -360,7 +415,7 @@ export class Inspector {
         row('时长(秒)', numInput(SS, { get: G((q) => q.dur), set: (v) => this.actions.setShotDur(s.id, v), min: 0.1, max: 60, step: 0.01, w: 90 })),
         slider(SS, { label: '速度', min: 0.25, max: 3, step: 0.01, def: 1, get: G((q) => q.speed || 1), set: (v) => U((x) => { x.speed = v; }, 'speed:' + s.id), fmt: (v) => v.toFixed(2) + '×' }),
         h('div', { class: 'note' }, '速度 < 1 时自动帧混合，慢放更顺滑。'),
-      ], { open: false }),
+      ]),
       section('运镜', [
         row('运动', selectBox(SS, { options: CAM_MOVES.map((m) => ({ value: m.id, label: m.name })), get: G((q) => (q.cam && q.cam.move) || 'push'), set: (v) => U((x) => { x.cam = { ...(x.cam || {}), move: v }; }, 'cam:' + s.id) })),
         slider(SS, { label: '幅度', min: 0, max: 2.5, step: 0.01, def: 1, get: G((q) => (q.cam && q.cam.amount !== undefined ? q.cam.amount : 1)), set: (v) => U((x) => { x.cam = { ...(x.cam || {}), amount: v }; }, 'cam:' + s.id) }),
@@ -377,8 +432,10 @@ export class Inspector {
       section('此镜头调色（覆盖全局）', [
         row('风格', selectBox(SS, { options: lookOpts, get: G((q) => (q.grade && q.grade.look) || 'inherit'), set: (v) => U((x) => { if (v === 'inherit') delete x.grade; else x.grade = { ...(x.grade || {}), look: v }; }, 'sgrade:' + s.id) })),
         slider(SS, { label: '强度', min: 0, max: 1.6, step: 0.01, def: 1, get: G((q) => (q.grade && q.grade.intensity !== undefined ? q.grade.intensity : 1)), set: (v) => U((x) => { if (x.grade) x.grade.intensity = v; }, 'sgrade:' + s.id), fmt: (v) => Math.round(v * 100) + '%' }),
-      ], { open: false }),
-      h('div', { class: 'btns', style: { marginTop: '6px' } }, button('在播放头处分割', () => this.actions.split(), { cls: 'sm' }), button('删除镜头', () => this.actions.deleteShot(), { cls: 'sm' })),
+      ]),
+      h('div', { class: 'btns', style: { marginTop: '6px' } },
+        iconButton('scissors', '在播放头处分割', () => this.actions.split(), 'btn sm'),
+        iconButton('trash', '删除镜头', () => this.actions.deleteShot(), 'btn sm')),
     );
     SS.run();
   }

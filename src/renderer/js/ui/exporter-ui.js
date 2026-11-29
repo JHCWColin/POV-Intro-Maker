@@ -1,5 +1,6 @@
 // 导出对话框：进度 / 速度 / 剩余时间 / 取消 / 完成后操作
 import { h, modal, button, progressBar, toast, fmtBytes, dirname } from '../dom.js';
+import { iconButton } from '../icons.js';
 
 export async function runExport({ api, store, outPath, range }) {
   const p = store.p; const R = p.render;
@@ -17,7 +18,12 @@ export async function runExport({ api, store, outPath, range }) {
     line.replaceChildren(...[['进度', `${pr.frame} / ${pr.total}（${Math.round((pr.frame / pr.total) * 100)}%）`], ['速度', `${(pr.fps || 0).toFixed(1)} 帧/秒 · ${((pr.fps || 0) / R.fps).toFixed(2)}× 实时`], ['已用 / 剩余', `${fmt(pr.elapsed || 0)} / ${fmt(pr.eta || 0)}`]].flatMap(([a, b]) => [h('b', null, a), h('span', null, b)]));
   });
   cancelBtn.addEventListener('click', async () => { cancelBtn.disabled = true; cancelBtn.textContent = '正在取消…'; await api.invoke('render:cancel'); });
-  const finish = (title) => { m.el.querySelector('.mh span').textContent = title; cancelBtn.remove(); const x = h('button', { class: 'x', onclick: () => m.close() }, '✕'); m.el.querySelector('.mh').append(x); };
+  const finish = (title) => {
+    const header = m.el.querySelector('.mh');
+    header.querySelector('span').textContent = title;
+    cancelBtn.remove();
+    header.append(iconButton('close', '关闭', m.close, 'x'));
+  };
   try {
     const job = { mode: 'video', project: JSON.parse(JSON.stringify(p)), settings: { outPath, range: range || null, width: R.width, height: R.height, fps: R.fps, codec: R.codec, quality: R.quality, preset: R.preset, hw: R.hw !== false } };
     const res = await api.invoke('render:start', job); off0(); offStatus();

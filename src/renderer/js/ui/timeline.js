@@ -20,10 +20,9 @@ export class Timeline {
   get dur() { return this.store.duration; }
 
   layout() {
-    const w = this.scroll.clientWidth - 24; const fitPps = Math.max(8, w / Math.max(1, this.dur));
+    const w = this.scroll.clientWidth - 40; const fitPps = Math.max(8, w / Math.max(1, this.dur));
     this.pps = fitPps * (1 + this.zoom * 7);
-    const total = Math.ceil(this.dur * this.pps) + 40;
-    this.inner.style.width = total + 'px'; this.render();
+    this.render();
   }
   setZoom(z) { const t = this.player.t; this.zoom = z; this.layout(); this.scroll.scrollLeft = Math.max(0, t * this.pps - this.scroll.clientWidth / 2); }
 
@@ -40,42 +39,57 @@ export class Timeline {
     const dpr = window.devicePixelRatio || 1;
     const W = Math.ceil(this.dur * this.pps) + 40;
     this.inner.style.width = W + 'px';
-    this.drawRuler(W, dpr); this.drawWave(W, dpr); this.drawShots();
+    this.drawTracks(W, dpr); this.drawShots();
     this.movePlayhead(this.player.t);
   }
 
-  drawRuler(W, dpr) {
+  redrawTracks() {
+    this.drawTracks(Math.ceil(this.dur * this.pps) + 40, window.devicePixelRatio || 1);
+  }
+
+  drawTracks(W, dpr) {
+    const style = getComputedStyle(this.ruler);
+    const color = (name) => style.getPropertyValue('--' + name).trim();
+    const colors = {
+      track: color('track'), line: color('line'), tick: color('line2'), label: color('tx3'),
+      accent: color('acc'), accent2: color('acc2'), beat: color('beat'), marker: color('warn'),
+    };
+    this.drawRuler(W, dpr, colors);
+    this.drawWave(W, dpr, colors);
+  }
+
+  drawRuler(W, dpr, colors) {
     const c = this.ruler; c.width = W * dpr; c.height = 30 * dpr; c.style.width = W + 'px'; c.style.height = '30px';
     const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, 30);
-    g.fillStyle = '#0a111b'; g.fillRect(0, 0, W, 30);
+    g.fillStyle = colors.track; g.fillRect(0, 0, W, 30);
     g.font = '600 10px "Barlow Condensed", sans-serif'; g.textBaseline = 'top';
     const grid = this.grid;
     // 秒刻度
     const stepS = this.pps > 140 ? 0.5 : this.pps > 50 ? 1 : 2;
     for (let s = 0; s <= this.dur + 1e-6; s += stepS) {
       const x = this.x(s); const major = Math.abs(s - Math.round(s)) < 1e-6;
-      g.strokeStyle = major ? '#3a4f6e' : '#223048'; g.beginPath(); g.moveTo(x + 0.5, major ? 16 : 22); g.lineTo(x + 0.5, 30); g.stroke();
-      if (major && (stepS >= 1 ? true : Math.round(s) % 1 === 0)) { g.fillStyle = '#7f95b3'; g.fillText(s.toFixed(0) + 's', x + 3, 17); }
+      g.strokeStyle = major ? colors.tick : colors.line; g.beginPath(); g.moveTo(x + 0.5, major ? 16 : 22); g.lineTo(x + 0.5, 30); g.stroke();
+      if (major) { g.fillStyle = colors.label; g.fillText(s.toFixed(0) + 's', x + 3, 17); }
     }
     if (grid) {
       const nb = Math.floor((this.dur - grid.t0) / grid.spb);
       for (let i = 0; i <= nb; i++) {
         const t = grid.beatTime(i); const x = this.x(t); const bar = i % grid.bpbar === 0;
-        g.strokeStyle = bar ? '#8fd3ff' : 'rgba(143,211,255,.38)'; g.lineWidth = 1;
+        g.strokeStyle = bar ? colors.accent : colors.beat; g.lineWidth = 1;
         g.beginPath(); g.moveTo(x + 0.5, bar ? 3 : 8); g.lineTo(x + 0.5, bar ? 15 : 13); g.stroke();
-        if (bar && this.pps * grid.barDur > 38) { g.fillStyle = '#8fd3ff'; g.fillText(String(i / grid.bpbar + 1), x + 3, 2); }
+        if (bar && this.pps * grid.barDur > 38) { g.fillStyle = colors.accent; g.fillText(String(i / grid.bpbar + 1), x + 3, 2); }
       }
     }
   }
 
-  drawWave(W, dpr) {
+  drawWave(W, dpr, colors) {
     const c = this.wave; const H = 84; c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
     const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
-    g.fillStyle = '#0a111b'; g.fillRect(this.x(0), 0, this.dur * this.pps, H);
+    g.fillStyle = colors.track; g.fillRect(this.x(0), 0, this.dur * this.pps, H);
     const an = this.player.assets && this.player.assets.analysis; const m = this.store.p.music; const grid = this.grid;
     if (an && an.peaks) {
       const pk = an.peaks; const rate = an.peakRate; const mid = H / 2; const off = m.start || 0;
-      const col = g.createLinearGradient(0, 0, 0, H); col.addColorStop(0, '#8fd3ff'); col.addColorStop(0.5, '#3b8fe0'); col.addColorStop(1, '#8fd3ff');
+      const col = g.createLinearGradient(0, 0, 0, H); col.addColorStop(0, colors.accent); col.addColorStop(0.5, colors.accent2); col.addColorStop(1, colors.accent);
       g.fillStyle = col; const x0 = Math.floor(this.x(0)); const x1 = Math.ceil(this.x(this.dur));
       for (let x = x0; x < x1; x += 1) {
         const t = (x - 12) / this.pps; const a = Math.floor((t + off) * rate); const b = Math.max(a + 1, Math.floor((t + off + 1 / this.pps) * rate)); let mx = 0;
@@ -83,18 +97,21 @@ export class Timeline {
         const hh = Math.min(1, Math.pow(mx, 0.7) * 1.15) * (mid - 3); g.globalAlpha = 0.92; g.fillRect(x, mid - hh, 1, Math.max(1, hh * 2));
       }
       g.globalAlpha = 1;
-    } else { g.fillStyle = '#35506f'; g.font = '12px sans-serif'; g.fillText(m.path ? '正在分析音乐…' : '未选择音乐', this.x(0) + 8, 24); }
+    } else { g.fillStyle = colors.label; g.font = '12px sans-serif'; g.fillText(m.path ? '正在分析音乐…' : '未选择音乐', this.x(0) + 8, 24); }
     if (grid) {
       const nb = Math.floor((this.dur - grid.t0) / grid.spb);
-      for (let i = 0; i <= nb; i++) { const x = this.x(grid.beatTime(i)); g.strokeStyle = i % grid.bpbar === 0 ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H); g.stroke(); }
+      for (let i = 0; i <= nb; i++) { const x = this.x(grid.beatTime(i)); g.strokeStyle = i % grid.bpbar === 0 ? colors.beat : colors.line; g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H); g.stroke(); }
     }
     // 歌词：前奏结束
-    if (m.introEnd) { const x = this.x(m.introEnd - (m.start || 0)); if (x < W) { g.strokeStyle = '#ffb86b'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffb86b'; g.font = '11px sans-serif'; g.fillText('歌词开始', x - 50, 12); } }
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(this.x(this.dur), 0, W, H);
+    if (m.introEnd) { const x = this.x(m.introEnd - (m.start || 0)); if (x < W) { g.strokeStyle = colors.marker; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.setLineDash([]); g.fillStyle = colors.marker; g.font = '11px sans-serif'; g.fillText('歌词开始', x - 50, 12); } }
   }
 
   drawShots() {
     const el = this.shotsEl; el.replaceChildren(); const shots = this.store.shotsSorted(); const cl = this.store.clipsById();
+    if (!shots.length) {
+      el.append(h('div', { class: 'tl-empty', style: { width: Math.max(0, this.scroll.clientWidth - 40) + 'px' } },
+        '将素材拖到时间线，或使用「一键编排」'));
+    }
     for (const s of shots) {
       const clip = cl.get(s.clipId); const r = clip ? this.rt.get(clip.id) : null; const x = this.x(s.cut); const w = Math.max(6, s.dur * this.pps);
       const tr = s.trans && TRANS_BY_ID[s.trans.type];

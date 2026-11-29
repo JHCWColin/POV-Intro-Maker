@@ -1,5 +1,6 @@
 // 素材库：导入 / 探测 / 代理生成队列 / 列表 / 拖拽
 import { h, clear, toast, fmtDur, basename, modal, button, textInput, row } from '../dom.js';
+import { iconButton } from '../icons.js';
 import { newClipId } from '../project.js';
 
 const VIDEO_EXT = ['.mp4', '.mov', '.mkv', '.m4v', '.avi', '.webm', '.mts', '.m2ts', '.wmv', '.flv', '.ts'];
@@ -80,7 +81,7 @@ export class Bin {
   render() {
     clear(this.listEl);
     const clips = this.store.p.clips;
-    if (!clips.length) { this.listEl.append(h('div', { class: 'note', style: { padding: '14px 10px' } }, h('b', null, '素材库为空'), h('br'), '点击上方「＋ 导入」，或直接把视频文件拖进窗口。', h('br'), '导入后点「✦ 一键编排」即可自动选段、卡点、配转场。')); return; }
+    this.dropEl.classList.toggle('empty', !clips.length);
     for (const c of clips) this.listEl.append(this.rowFor(c));
   }
 
@@ -96,7 +97,7 @@ export class Bin {
         h('div', { class: 'meta' }, `${c.info.width}×${c.info.height} · ${Math.round(c.info.fps)}fps · ${c.info.codec}${c.info.bitDepth > 8 ? ' ' + c.info.bitDepth + 'bit' : ''}`),
         h('div', { class: 'tagline' }, tag && (tag.number || tag.from || tag.to) ? `${tag.number || ''}${tag.number ? '路 ' : ''}${[tag.from, tag.to].filter(Boolean).join(tag.bidir ? ' ⇄ ' : ' → ')}` : '＋ 标注线路（可留空）')),
       h('span', { class: 'st ' + (r.status === 'ready' ? 'ok' : '') }, r.status === 'ready' ? '✓' : r.status === 'error' ? '✗' : r.status === 'missing' ? '丢失' : `${Math.round((r.progress || 0) * 100)}%`),
-      h('button', { class: 'x', title: '从素材库移除', onclick: (e) => { e.stopPropagation(); this.remove(c.id); } }, '✕'));
+      iconButton('close', '从素材库移除', (e) => { e.stopPropagation(); this.remove(c.id); }, 'x'));
     el.addEventListener('click', () => { this.store.ui.selClip = c.id; this.render(); });
     el.addEventListener('dblclick', () => this.editTag(c));
     el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-pov-clip', c.id); e.dataTransfer.effectAllowed = 'copy'; });

@@ -1,5 +1,5 @@
 // 应用入口：把 Store / Player / Bin / Timeline / Inspector 装配到一起
-import { $, h, toast, modal, button, fmtDur, basename, dirname } from '../dom.js';
+import { $, h, toast, modal, button, basename, dirname } from '../dom.js';
 import { Store, serializeProject } from './store.js';
 import { Player } from './player.js';
 import { Bin, isVideo } from './bin.js';
@@ -10,6 +10,8 @@ import { planFilm, getSeries } from './planner.js';
 import * as E from './edit.js';
 import { parseLrc } from '../engine/audio.js';
 import { defaultProject, newShotId } from '../project.js';
+import { initAppearance } from './appearance.js';
+import { setIcon } from '../icons.js';
 
 const api = window.pov;
 const store = new Store();
@@ -18,6 +20,16 @@ window.__store = store; window.__rt = rt;
 
 let sys = null; let player = null; let bin = null; let timeline = null; let inspector = null; let defaultMusicPath = '';
 const setStatus = (m) => { $('#statusLine').textContent = m || ''; };
+function timecode(seconds) {
+  const cs = Math.round(seconds * 100);
+  const minutes = String(Math.floor(cs / 6000)).padStart(2, '0');
+  const wholeSeconds = String(Math.floor(cs / 100) % 60).padStart(2, '0');
+  return minutes + ':' + wholeSeconds + '.' + String(cs % 100).padStart(2, '0');
+}
+initAppearance(() => {
+  timeline?.redrawTracks();
+  inspector?.shotS?.run();
+});
 
 /* ---------------- 默认音乐 ---------------- */
 async function loadDefaultMusic(applyToProject = true) {
@@ -94,7 +106,7 @@ function retime(p) { const g = player.assets && player.assets.grid; E.normalize(
 async function importClips(paths) {
   const added = await bin.importPaths(paths);
   if (added.length && store.p.render.followSource) { const s = sourceResolution(); store.update((p) => { p.render.width = s.w; p.render.height = s.h; }, { key: 'render.res', structure: true }); }
-  if (added.length && !store.p.shots.length && added.length) toast(`已导入 ${added.length} 个素材。点击「✦ 一键编排」自动生成片头`, 'ok', 4200);
+  if (added.length && !store.p.shots.length) toast(`已导入 ${added.length} 个素材。点击「一键编排」自动生成片头`, 'ok', 4200);
 }
 async function pickClips() { const f = await api.invoke('dialog:openFiles', { title: '导入视频素材', multi: true, filters: [{ name: '视频', extensions: ['mp4', 'mov', 'mkv', 'm4v', 'avi', 'webm', 'mts', 'm2ts', 'wmv'] }] }); if (f.length) await importClips(f); }
 
@@ -139,16 +151,22 @@ function setShotDur(id, v) {
 /* ---------------- 启动 ---------------- */
 async function boot() {
   sys = await api.invoke('sys:info');
-  const canvas = $('#pv'); const audio = new Audio(); audio.preload = 'auto'; audio.crossOrigin = 'anonymous';
+  const canvas = $('#pv'); const canvasWrap = $('#canvasWrap'); const audio = new Audio(); audio.preload = 'auto'; audio.crossOrigin = 'anonymous';
   const busyEl = $('#pvBusy');
   const actions = { chooseMusic, resetMusic, importLrc, readMusicInfo, fitToIntro, snapToBars, importLut, pickOutput, startExport, openOutputDir, sourceResolution, setShotDur,
     split: () => timeline.splitAtPlayhead(), deleteShot: () => timeline.deleteSelected() };
 
   player = new Player({ store, api, canvas, audio, rt,
-    onTime: (t) => { $('#tcLabel').textContent = fmtDur(t).replace('s', ''); timeline && timeline.follow(t); },
+    onTime: (t) => { $('#tcLabel').textContent = timecode(t); timeline?.follow(t); },
     onBusy: (m) => { busyEl.hidden = !m; busyEl.textContent = m || ''; },
-    onReady: () => { $('#tcTotal').textContent = '/ ' + store.duration.toFixed(2); timeline && timeline.render(); inspector && inspector.refreshDynamic(); } });
-  player.onPlayState = (on) => { $('#btnPlay').textContent = on ? '⏸' : '▶'; };
+    onReady: () => {
+      canvasWrap.style.setProperty('--preview-aspect', canvas.width / canvas.height);
+      $('#tcTotal').textContent = '/ ' + timecode(store.duration);
+      timeline?.render();
+      inspector?.refreshDynamic();
+    } });
+  const playButton = $('#btnPlay');
+  player.onPlayState = (on) => setIcon(playButton, on ? 'pause' : 'play', on ? '暂停' : '播放', on ? '暂停 (空格)' : '播放 (空格)');
 
   bin = new Bin({ store, api, rt, player, onShotsChanged: () => timeline && timeline.render(), listEl: $('#binList'), dropEl: $('#binDrop') });
   timeline = new Timeline({ store, api, rt, player, snapEl: $('#chkSnap'), onSelect: (id) => { if (inspector) { inspector.buildShot(); if (id) inspector.show('shot'); } },
@@ -157,9 +175,16 @@ async function boot() {
   await inspector.init();
 
   // 变更 → 刷新预览（合并抖动）
+  const undo = $('#btnUndo');
+  const redo = $('#btnRedo');
+  const syncHistory = () => {
+    undo.disabled = !store.undoStack.length;
+    redo.disabled = !store.redoStack.length;
+  };
+  syncHistory();
   let timer = null; let needStructure = false;
   store.on((kind, d) => {
-    updateTitle(); needStructure = needStructure || kind === 'load' || !!d.structure || !!d.history;
+    updateTitle(); syncHistory(); needStructure = needStructure || kind === 'load' || !!d.structure || !!d.history;
     clearTimeout(timer); timer = setTimeout(() => { const s = needStructure; needStructure = false; player.refresh({ force: false }); void s; }, d && d.key && /^(theme\.|grade\.)/.test(d.key) ? 40 : 90);
   });
   const p = player;
@@ -184,6 +209,7 @@ async function boot() {
 
   // ---- 键盘 ----
   window.addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]')) return;
     const tag = (e.target.tagName || '').toLowerCase(); const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
     if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); return; }
     if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(true); return; }
@@ -191,7 +217,7 @@ async function boot() {
     if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); newProject(); return; }
     if (e.ctrlKey && e.key.toLowerCase() === 'e') { e.preventDefault(); startExport(); return; }
     if (typing && !(e.ctrlKey && e.key.toLowerCase() === 'z')) return;
-    if (tag === 'button' && e.key === ' ') e.target.blur();
+    if (e.key === ' ' && e.target.closest?.('button')) return;
     if (e.ctrlKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { if (typing) return; e.preventDefault(); store.undo(); return; }
     if (e.ctrlKey && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { if (typing) return; e.preventDefault(); store.redo(); return; }
     if (e.key === ' ') { e.preventDefault(); p.toggle(); }
@@ -217,14 +243,13 @@ async function boot() {
     if (vids.length) await importClips(vids);
   });
   $('#binDrop').addEventListener('click', pickClips);
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.closest('.modal-back')) setTimeout(() => b.blur(), 0); });
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (e.detail > 0 && b && !b.closest('.modal-back, dialog')) setTimeout(() => b.blur(), 0); });
   window.addEventListener('beforeunload', (e) => { if (store.dirty && store.p.shots.length) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---- 初始化工程 ----
   await loadDefaultMusic(); store.dirty = false; updateTitle();
   const sr = sourceResolution(); void sr;
   await p.refresh({ force: true }); timeline.layout(); timeline.render();
-  setStatus(`FFmpeg 已内置 · Electron ${sys.electron} · Chromium ${sys.chrome.split('.')[0]}`);
   window.__app = { store, player, bin, timeline, inspector, autoArrange, importClips, startExport, rt, api, saveProject, openProject, runExport };
 }
 

@@ -1,4 +1,6 @@
 // 极简 DOM 工具与表单控件（无框架）
+import { iconButton } from './icons.js';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -35,9 +37,8 @@ export function makeSync() {
   return { add(f) { fns.push(f); return f; }, run() { for (const f of fns) { try { f(); } catch (e) { console.error(e); } } } };
 }
 
-export function section(title, body, { open = true, hint = '' } = {}) {
-  const d = h('details', { class: 'sec', open }, h('summary', null, h('span', { class: 'st' }, title), hint ? h('span', { class: 'sh' }, hint) : null), h('div', { class: 'sb' }, body));
-  return d;
+export function section(title, body) {
+  return h('section', { class: 'sec' }, h('h2', { class: 'sec-title' }, title), h('div', { class: 'sb' }, body));
 }
 
 export function row(label, control, hint) {
@@ -118,9 +119,10 @@ export function progressBar() {
 
 export function modal(title, body, { width = 520, closable = true } = {}) {
   const back = h('div', { class: 'modal-back' });
-  const box = h('div', { class: 'modal', style: { width: width + 'px' } }, h('div', { class: 'mh' }, h('span', null, title), closable ? h('button', { class: 'x', onclick: () => close() }, '✕') : null), h('div', { class: 'mb' }, body));
-  back.append(box); document.body.append(back);
   const close = () => back.remove();
+  const closeButton = closable ? iconButton('close', '关闭', close, 'x') : null;
+  const box = h('div', { class: 'modal', style: { width: width + 'px' } }, h('div', { class: 'mh' }, h('span', null, title), closeButton), h('div', { class: 'mb' }, body));
+  back.append(box); document.body.append(back);
   return { el: box, close, body: box.querySelector('.mb') };
 }
 
