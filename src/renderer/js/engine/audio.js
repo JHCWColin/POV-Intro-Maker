@@ -209,7 +209,16 @@ export function parseLrc(text) {
       continue;
     }
     const m = /^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/.exec(line);
-    if (m) { const t = parseInt(m[1], 10) * 60 + parseFloat(m[2]); const tx = m[3].trim(); lines.push({ t, text: tx }); }
+    if (m) {
+      const t = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+      const tx = m[3].trim();
+      const credit = /^((?:词曲|作词|作曲|编曲|演唱|主唱|歌手|制作人|和声|吉他|贝斯|鼓|混音|录音|母带)(?:\s*[/／、&]\s*(?:作词|作曲|编曲))*)\s*[:：]\s*(.+)$/.exec(tx);
+      if (credit) {
+        credits.push({ role: credit[1], name: credit[2].trim() });
+        continue;
+      }
+      if (!/^(?:纯音乐[，,\s]*请欣赏|此歌曲为没有填词的纯音乐[，,\s]*请您欣赏)[。！!]*$/.test(tx)) lines.push({ t, text: tx });
+    }
     else {
       const meta = /^\[(ti|ar|al|by|au|offset):(.*)\]$/i.exec(line); if (meta) credits.push({ role: meta[1].toLowerCase(), name: meta[2].trim() });
     }

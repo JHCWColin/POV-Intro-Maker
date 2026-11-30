@@ -7,6 +7,7 @@ const P = require('./paths');
 const FF = require('./ffmpeg');
 const Decoder = require('./decoder');
 const Exporter = require('./exporter');
+const Netease = require('./netease');
 
 const state = { uiWin: null, renderWin: null, job: null, cancel: false, logger: null };
 
@@ -74,6 +75,12 @@ function register() {
     const r = await dialog.showOpenDialog(state.uiWin, { title: o.title || '选择文件夹', properties: ['openDirectory', 'createDirectory'], defaultPath: o.defaultPath });
     return r.canceled ? null : r.filePaths[0];
   });
+
+  // ---------- 网易云音乐 ----------
+  h('netease:search', Netease.search);
+  h('netease:preview', Netease.preview);
+  h('netease:download', Netease.download);
+  h('netease:openDownloads', Netease.openDownloads);
 
   // ---------- 文件 ----------
   h('fs:readText', (p) => fs.readFileSync(p, 'utf8'));

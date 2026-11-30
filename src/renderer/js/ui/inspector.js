@@ -6,6 +6,7 @@ import { TRANSITIONS, CAM_MOVES } from '../engine/scene.js';
 import { TEMPLATES } from '../engine/templates/index.js';
 import { bestWindow } from '../engine/motion.js';
 import { getSeries } from './planner.js';
+import { buildMusicSearch } from './music-search.js';
 
 const getPath = (o, path) => path.split('.').reduce((a, k) => (a === undefined || a === null ? undefined : a[k]), o);
 const setPath = (o, path, v) => { const ks = path.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] === undefined || a[ks[i]] === null) a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = v; };
@@ -52,6 +53,7 @@ export class Inspector {
 
   show(id) {
     const changed = this.tab !== id;
+    if (changed && this.tab === 'music') this.musicSearch.stopPreview();
     this.tab = id;
     for (const t of this.tabsEl.children) {
       const active = t.dataset.id === id;
@@ -103,6 +105,7 @@ export class Inspector {
       section('背景音乐', [
         row('歌名', this.T('info.songTitle', { placeholder: '日文歌名' })),
         row('歌手', this.T('info.songArtist', { placeholder: '如 メル / 初音ミク' })),
+        row('专辑', this.T('info.album')),
         row('演唱', this.T('info.vocal')), row('作曲', this.T('info.composer')), row('作词', this.T('info.lyricist')), row('编曲', this.T('info.arranger')),
         h('div', { class: 'btns' }, button('从音乐文件 / 歌词自动读取', () => this.actions.readMusicInfo(), { cls: 'sm' })),
         h('div', { class: 'note' }, '歌名在片头以日文竖排展示，建议使用右侧「风格」里的日文明朝体。'),
@@ -136,6 +139,7 @@ export class Inspector {
   // ================= 音乐 =================
   buildMusic() {
     const P = this.panels.music; const st = this.store; const S = this.S;
+    this.musicSearch = buildMusicSearch({ api: this.api, store: st, player: this.player, apply: this.actions.applyOnlineMusic });
     const name = h('div', { class: 'kv' }); const upd = () => { const m = st.p.music; const g = this.player.assets && this.player.assets.grid; const an = this.player.assets && this.player.assets.analysis;
       clear(name); const kv = (a, b) => name.append(h('b', null, a), h('span', null, b));
       kv('文件', m.name || basename(m.path) || '（未选择）'); kv('节拍', g ? `${g.bpm.toFixed(2)} BPM · 首拍 ${g.t0.toFixed(3)}s${m.gridLocked ? '（已锁定）' : '（自动）'}` : '—');
@@ -144,6 +148,7 @@ export class Inspector {
     const grid = () => this.player.assets && this.player.assets.grid;
     const lockGrid = (bpm, t0) => this.store.update((p) => { p.music.bpm = bpm; p.music.t0 = t0; p.music.gridLocked = true; }, { key: 'music.grid' });
     P.append(
+      this.musicSearch.el,
       section('音乐文件', [
         name,
         h('div', { class: 'btns' }, button('选择音乐…', () => this.actions.chooseMusic(), { cls: 'sm' }), button('默认音乐', () => this.actions.resetMusic(), { cls: 'sm' }), button('导入歌词 .lrc', () => this.actions.importLrc(), { cls: 'sm' })),

@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const INVOKE = new Set([
   'sys:info', 'sys:encoders', 'sys:openPath', 'sys:showItem', 'sys:cacheSize', 'sys:clearCache',
   'dialog:openFiles', 'dialog:saveFile', 'dialog:openDir',
+  'netease:search', 'netease:preview', 'netease:download', 'netease:openDownloads',
   'fs:readText', 'fs:writeText', 'fs:exists', 'fs:stat', 'fs:listDir', 'fs:readBinary',
   'media:probe', 'media:proxy', 'media:thumbs', 'media:sampleFrames', 'media:audioPcm', 'media:cover', 'media:frame',
   'decoder:open', 'decoder:frame', 'decoder:close',

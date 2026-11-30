@@ -40,7 +40,7 @@ async function loadDefaultMusic(applyToProject = true) {
   try { lrcText = await api.invoke('fs:readText', lrc); const l = parseLrc(lrcText); introEnd = l.firstLyricTime; store.p.info.vocal = ''; } catch (_) { /* 无歌词 */ }
   store.update((p) => {
     p.music = { ...p.music, path: mp3, name: 'メル,初音ミク - さようなら、花泥棒さん.mp3', fileDuration, start: 0, duration: introEnd ? +introEnd.toFixed(2) : 26.88, lrc: lrcText, introEnd, gridLocked: false, bpm: null, t0: null, coverPath: '' };
-    p.info.songTitle = 'さようなら、花泥棒さん'; p.info.songArtist = 'メル / 初音ミク'; p.info.vocal = '初音ミク'; p.info.composer = 'メル'; p.info.lyricist = 'メル'; p.info.arranger = 'メル';
+    p.info.songTitle = 'さようなら、花泥棒さん'; p.info.songArtist = 'メル / 初音ミク'; p.info.vocal = '初音ミク'; p.info.composer = 'メル'; p.info.lyricist = 'メル'; p.info.arranger = 'メル'; p.info.album = '';
   }, { structure: true, noUndo: true });
 }
 
@@ -70,13 +70,40 @@ function updateTitle() { document.title = `${store.p.name || '未命名'}${store
 async function chooseMusic() {
   const f = await api.invoke('dialog:openFiles', { title: '选择背景音乐', filters: [{ name: '音频', extensions: ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'opus'] }] }); if (!f[0]) return;
   const path = f[0].replace(/\\/g, '/'); let info = null; try { info = await api.invoke('media:probe', f[0]); } catch (_) { /* noop */ }
-  const lrcGuess = path.replace(/\.[^.\\/]+$/, '.lrc'); let lrcText = ''; let introEnd = null;
-  try { if (await api.invoke('fs:exists', lrcGuess)) { lrcText = await api.invoke('fs:readText', lrcGuess); introEnd = parseLrc(lrcText).firstLyricTime; } } catch (_) { /* noop */ }
-  store.update((p) => {
-    p.music = { ...p.music, path, name: basename(path), fileDuration: info ? info.duration : 0, start: 0, lrc: lrcText, introEnd, gridLocked: false, bpm: null, t0: null, coverPath: '', duration: introEnd ? +introEnd.toFixed(2) : Math.min(30, info ? info.duration : 30) };
-    if (info && info.tags) { const t = (k) => info.tags[k] || info.tags[k.toUpperCase()] || ''; if (t('title')) p.info.songTitle = t('title'); if (t('artist')) p.info.songArtist = t('artist'); }
-  }, { structure: true });
+  const lrcGuess = path.replace(/\.[^.\\/]+$/, '.lrc'); let lrcText = '';
+  try { if (await api.invoke('fs:exists', lrcGuess)) lrcText = await api.invoke('fs:readText', lrcGuess); } catch (_) { /* noop */ }
+  applyMusic(path, info, lrcText);
   toast('已载入音乐，正在分析节拍…');
+}
+
+function applyMusic(path, info, lrcText, song) {
+  const { firstLyricTime: introEnd, credits } = parseLrc(lrcText);
+  const tags = Object.fromEntries(Object.entries(info?.tags || {}).map(([key, value]) => [key.toLowerCase(), value]));
+  store.update((p) => {
+    const duration = song
+      ? Math.min(p.music.duration, info.duration)
+      : introEnd ? +introEnd.toFixed(2) : Math.min(30, info ? info.duration : 30);
+    const durationChanged = duration !== p.music.duration;
+    p.music = {
+      ...p.music, path, name: basename(path), fileDuration: info?.duration || 0, start: 0, lrc: lrcText,
+      introEnd, gridLocked: false, bpm: null, t0: null, coverPath: '', duration,
+    };
+    if (song) {
+      const credit = (pattern) => credits.find(({ role }) => pattern.test(role))?.name;
+      p.info.songTitle = song.title;
+      p.info.songArtist = song.artist || tags.artist || '';
+      p.info.vocal = credit(/演唱|主唱|歌手/) || tags.vocal || tags.performer || '';
+      p.info.composer = credit(/作曲|词曲/) || tags.composer || '';
+      p.info.lyricist = credit(/作词|词曲/) || tags.lyricist || tags.textwriter || '';
+      p.info.arranger = credit(/编曲/) || tags.arranger || '';
+      p.info.album = song.album || tags.album || '';
+      if (durationChanged) E.normalize(p);
+    } else {
+      if (tags.title) p.info.songTitle = tags.title;
+      if (tags.artist) p.info.songArtist = tags.artist;
+      p.info.album = tags.album || '';
+    }
+  }, { structure: true });
 }
 async function resetMusic() { await loadDefaultMusic(); toast('已恢复默认音乐', 'ok', 1500); }
 async function importLrc() {
@@ -154,6 +181,7 @@ async function boot() {
   const canvas = $('#pv'); const canvasWrap = $('#canvasWrap'); const audio = new Audio(); audio.preload = 'auto'; audio.crossOrigin = 'anonymous';
   const busyEl = $('#pvBusy');
   const actions = { chooseMusic, resetMusic, importLrc, readMusicInfo, fitToIntro, snapToBars, importLut, pickOutput, startExport, openOutputDir, sourceResolution, setShotDur,
+    applyOnlineMusic: ({ path, info, lrc }, song) => applyMusic(path.replace(/\\/g, '/'), info, lrc, song),
     split: () => timeline.splitAtPlayhead(), deleteShot: () => timeline.deleteSelected() };
 
   player = new Player({ store, api, canvas, audio, rt,
@@ -166,7 +194,10 @@ async function boot() {
       inspector?.refreshDynamic();
     } });
   const playButton = $('#btnPlay');
-  player.onPlayState = (on) => setIcon(playButton, on ? 'pause' : 'play', on ? '暂停' : '播放', on ? '暂停 (空格)' : '播放 (空格)');
+  player.onPlayState = (on) => {
+    if (on) inspector?.musicSearch?.stopPreview();
+    setIcon(playButton, on ? 'pause' : 'play', on ? '暂停' : '播放', on ? '暂停 (空格)' : '播放 (空格)');
+  };
 
   bin = new Bin({ store, api, rt, player, onShotsChanged: () => timeline && timeline.render(), listEl: $('#binList'), dropEl: $('#binDrop') });
   timeline = new Timeline({ store, api, rt, player, snapEl: $('#chkSnap'), onSelect: (id) => { if (inspector) { inspector.buildShot(); if (id) inspector.show('shot'); } },
@@ -216,6 +247,7 @@ async function boot() {
     if (e.ctrlKey && e.key.toLowerCase() === 'o') { e.preventDefault(); openProject(); return; }
     if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); newProject(); return; }
     if (e.ctrlKey && e.key.toLowerCase() === 'e') { e.preventDefault(); startExport(); return; }
+    if (tag === 'audio') return;
     if (typing && !(e.ctrlKey && e.key.toLowerCase() === 'z')) return;
     if (e.key === ' ' && e.target.closest?.('button')) return;
     if (e.ctrlKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { if (typing) return; e.preventDefault(); store.undo(); return; }
