@@ -3,7 +3,7 @@ import { h, clear, toast, fmtDur, basename, modal, button, textInput, row } from
 import { iconButton } from '../icons.js';
 import { newClipId } from '../project.js';
 
-const VIDEO_EXT = ['.mp4', '.mov', '.mkv', '.m4v', '.avi', '.webm', '.mts', '.m2ts', '.wmv', '.flv', '.ts'];
+export const VIDEO_EXT = ['.mp4', '.mov', '.mkv', '.m4v', '.avi', '.webm', '.mts', '.m2ts', '.wmv', '.flv', '.ts'];
 export const isVideo = (p) => VIDEO_EXT.includes((String(p).match(/\.[^.\\/]+$/) || [''])[0].toLowerCase());
 
 export class Bin {

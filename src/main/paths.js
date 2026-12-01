@@ -24,6 +24,7 @@ module.exports = {
   ffmpeg: pickBinary('ffmpeg'),
   ffprobe: pickBinary('ffprobe'),
   musicDir: path.join(resourcesRoot, 'music'),
+  userMusicDir: () => path.join(app.getPath('music'), 'POV Intro Maker'),
   rendererRoot: path.join(appRoot, 'src', 'renderer'),
   preload: path.join(appRoot, 'src', 'preload', 'preload.js'),
   samplesDir: isPackaged ? path.join(resourcesRoot, 'samples') : path.join(appRoot, 'samples'),

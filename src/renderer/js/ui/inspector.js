@@ -147,11 +147,20 @@ export class Inspector {
     S.add(upd); this.musicUpd = upd; upd();
     const grid = () => this.player.assets && this.player.assets.grid;
     const lockGrid = (bpm, t0) => this.store.update((p) => { p.music.bpm = bpm; p.music.t0 = t0; p.music.gridLocked = true; }, { key: 'music.grid' });
+    const chooseMusic = button('选择音频或视频…', async () => {
+      chooseMusic.disabled = true;
+      chooseMusic.textContent = '正在导入…';
+      try { await this.actions.chooseMusic(); }
+      finally {
+        chooseMusic.disabled = false;
+        chooseMusic.textContent = '选择音频或视频…';
+      }
+    }, { cls: 'sm' });
     P.append(
       this.musicSearch.el,
       section('音乐文件', [
         name,
-        h('div', { class: 'btns' }, button('选择音乐…', () => this.actions.chooseMusic(), { cls: 'sm' }), button('默认音乐', () => this.actions.resetMusic(), { cls: 'sm' }), button('导入歌词 .lrc', () => this.actions.importLrc(), { cls: 'sm' })),
+        h('div', { class: 'btns' }, chooseMusic, button('默认音乐', () => this.actions.resetMusic(), { cls: 'sm' }), button('导入歌词 .lrc', () => this.actions.importLrc(), { cls: 'sm' })),
         row('音量', this.SL('music.volume', { min: 0, max: 1.5, step: 0.01, label: '音乐音量', def: 1, fmt: (v) => Math.round(v * 100) + '%' })),
       ]),
       section('片头时长', [

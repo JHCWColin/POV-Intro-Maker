@@ -86,13 +86,13 @@ export function buildMusicSearch({ api, store, player, apply }) {
     announce(previewNotice, '正在加载试听…');
     preview.hidden = false;
     try {
-      const result = await api.invoke('netease:preview', song.id);
+      const result = await api.invoke('netease:preview', song.downloadId);
       if (request !== previewRequest) return;
       player.pause();
       audio.src = result.url;
       audio.hidden = false;
       await audio.play();
-      if (request === previewRequest) announce(previewNotice, result.trial ? '试听片段' : '正在试听');
+      if (request === previewRequest) announce(previewNotice, '正在试听');
     } catch (error) {
       if (request === previewRequest) previewError(error.name === 'NotSupportedError' ? '试听播放失败，请重试。' : errorText(error));
     }

@@ -7,7 +7,7 @@ const INVOKE = new Set([
   'dialog:openFiles', 'dialog:saveFile', 'dialog:openDir',
   'netease:search', 'netease:preview', 'netease:download', 'netease:openDownloads',
   'fs:readText', 'fs:writeText', 'fs:exists', 'fs:stat', 'fs:listDir', 'fs:readBinary',
-  'media:probe', 'media:proxy', 'media:thumbs', 'media:sampleFrames', 'media:audioPcm', 'media:cover', 'media:frame',
+  'media:probe', 'media:prepareMusic', 'media:proxy', 'media:thumbs', 'media:sampleFrames', 'media:audioPcm', 'media:cover', 'media:frame',
   'decoder:open', 'decoder:frame', 'decoder:close',
   'export:start', 'export:push', 'export:finish', 'export:cancel', 'export:savePng', 'export:saveJpg',
   'render:start', 'render:cancel', 'test:capture', 'test:mouse', 'test:done', 'app:quit',

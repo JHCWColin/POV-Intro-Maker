@@ -2,7 +2,7 @@
 import { $, h, toast, modal, button, basename, dirname } from '../dom.js';
 import { Store, serializeProject } from './store.js';
 import { Player } from './player.js';
-import { Bin, isVideo } from './bin.js';
+import { Bin, isVideo, VIDEO_EXT } from './bin.js';
 import { Timeline } from './timeline.js';
 import { Inspector } from './inspector.js';
 import { runExport } from './exporter-ui.js';
@@ -68,12 +68,26 @@ function updateTitle() { document.title = `${store.p.name || '未命名'}${store
 
 /* ---------------- 音乐 ---------------- */
 async function chooseMusic() {
-  const f = await api.invoke('dialog:openFiles', { title: '选择背景音乐', filters: [{ name: '音频', extensions: ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'opus'] }] }); if (!f[0]) return;
-  const path = f[0].replace(/\\/g, '/'); let info = null; try { info = await api.invoke('media:probe', f[0]); } catch (_) { /* noop */ }
-  const lrcGuess = path.replace(/\.[^.\\/]+$/, '.lrc'); let lrcText = '';
-  try { if (await api.invoke('fs:exists', lrcGuess)) lrcText = await api.invoke('fs:readText', lrcGuess); } catch (_) { /* noop */ }
-  applyMusic(path, info, lrcText);
-  toast('已载入音乐，正在分析节拍…');
+  const project = store.p;
+  const originalMusic = project.music;
+  try {
+    const [file] = await api.invoke('dialog:openFiles', {
+      title: '选择背景音乐', filters: [{ name: '音频或视频', extensions: [
+        'mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'opus', ...VIDEO_EXT.map((ext) => ext.slice(1)),
+      ] }],
+    });
+    if (!file) return;
+    const { path, info, extracted } = await api.invoke('media:prepareMusic', file);
+    const lrcGuess = file.replace(/(\.[^.\\/]+)?$/, '.lrc');
+    const lrcText = await api.invoke('fs:exists', lrcGuess) ? await api.invoke('fs:readText', lrcGuess).catch(() => '') : '';
+    if (project !== store.p || originalMusic !== project.music) return;
+    inspector.musicSearch.stopPreview();
+    player.pause();
+    applyMusic(path.replace(/\\/g, '/'), info, lrcText);
+    toast(extracted ? '已提取视频音轨并用作背景音乐，正在分析节拍…' : '已载入音乐，正在分析节拍…');
+  } catch (error) {
+    toast((error.message || String(error)).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''), 'err');
+  }
 }
 
 function applyMusic(path, info, lrcText, song) {
@@ -82,10 +96,10 @@ function applyMusic(path, info, lrcText, song) {
   store.update((p) => {
     const duration = song
       ? Math.min(p.music.duration, info.duration)
-      : introEnd ? +introEnd.toFixed(2) : Math.min(30, info ? info.duration : 30);
+      : Math.min(introEnd ? +introEnd.toFixed(2) : 30, info.duration);
     const durationChanged = duration !== p.music.duration;
     p.music = {
-      ...p.music, path, name: basename(path), fileDuration: info?.duration || 0, start: 0, lrc: lrcText,
+      ...p.music, path, name: info.name || basename(path), fileDuration: info.duration, start: 0, lrc: lrcText,
       introEnd, gridLocked: false, bpm: null, t0: null, coverPath: '', duration,
     };
     if (song) {
@@ -97,12 +111,12 @@ function applyMusic(path, info, lrcText, song) {
       p.info.lyricist = credit(/作词|词曲/) || tags.lyricist || tags.textwriter || '';
       p.info.arranger = credit(/编曲/) || tags.arranger || '';
       p.info.album = song.album || tags.album || '';
-      if (durationChanged) E.normalize(p);
     } else {
       if (tags.title) p.info.songTitle = tags.title;
       if (tags.artist) p.info.songArtist = tags.artist;
       p.info.album = tags.album || '';
     }
+    if (durationChanged) E.normalize(p, Math.max(0, duration - E.MIN_DUR));
   }, { structure: true });
 }
 async function resetMusic() { await loadDefaultMusic(); toast('已恢复默认音乐', 'ok', 1500); }

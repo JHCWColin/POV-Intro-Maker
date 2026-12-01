@@ -77,6 +77,40 @@ async function probe(file) {
   return info;
 }
 
+async function prepareMusic(file) {
+  const info = await probe(file).catch(() => null);
+  if (!info) throw new Error('无法读取所选文件。');
+  if (!info.hasAudio) throw new Error('所选文件没有音轨。');
+  if (!info.hasVideo) {
+    if (!Number.isFinite(info.duration) || info.duration <= 0) throw new Error('无法读取音频时长。');
+    return { path: file, info, extracted: false };
+  }
+
+  const dir = path.join(P.userMusicDir(), 'Extracted Audio');
+  const stem = Array.from(path.parse(file).name).slice(0, 60).join('').trim();
+  const dest = path.join(dir, `${stem} - ${fileKey(file)}.flac`);
+  const temp = path.join(dir, `.${crypto.randomUUID()}.part.flac`);
+  const result = (audio) => ({ path: dest, info: { ...audio, path: dest, name: info.name }, extracted: true });
+  try {
+    await fs.promises.mkdir(dir, { recursive: true });
+    if (fs.existsSync(dest)) {
+      const saved = await probe(dest).catch(() => null);
+      if (saved?.hasAudio && !saved.hasVideo && Number.isFinite(saved.duration) && saved.duration > 0) return result(saved);
+    }
+    const runResult = await run(P.ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-i', file,
+      '-map', '0:a:0', '-map_metadata', '0', '-c:a', 'flac', temp]);
+    if (runResult.code !== 0) throw new Error(runResult.stderr.trim());
+    const audio = await probe(temp);
+    if (!audio.hasAudio || !Number.isFinite(audio.duration) || audio.duration <= 0) throw new Error('无法读取提取后的音频。');
+    await fs.promises.rename(temp, dest);
+    return result(audio);
+  } catch (error) {
+    throw new Error('提取音轨失败，请检查文件及音乐文件夹后重试。', { cause: error });
+  } finally {
+    await fs.promises.rm(temp, { force: true }).catch(() => {});
+  }
+}
+
 /** 构建把任意素材规范化为 BT.709 / 有限范围 / yuv420p 的滤镜链 */
 function normalizeFilter(info, w, h) {
   const parts = [];
@@ -225,4 +259,4 @@ async function version() {
   return (r.stdout.toString('utf8').split('\n')[0] || '').trim();
 }
 
-module.exports = { run, probe, makeProxy, makeThumbs, extractFrame, sampleFrames, audioPcm, extractCover, detectEncoders, version, normalizeFilter, fileKey, HW_DEC, even };
+module.exports = { run, probe, prepareMusic, makeProxy, makeThumbs, extractFrame, sampleFrames, audioPcm, extractCover, detectEncoders, version, normalizeFilter, fileKey, HW_DEC, even };

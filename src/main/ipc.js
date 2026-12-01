@@ -96,6 +96,7 @@ function register() {
 
   // ---------- 媒体 ----------
   h('media:probe', (file) => FF.probe(file));
+  h('media:prepareMusic', FF.prepareMusic);
   h('media:proxy', async (file, opts = {}) => {
     const info = await FF.probe(file);
     const r = await FF.makeProxy(info, {
