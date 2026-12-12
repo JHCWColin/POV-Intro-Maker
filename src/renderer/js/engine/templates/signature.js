@@ -1,6 +1,7 @@
 // 旗舰模板「浅蓝电影片头」：取景框 HUD · 动能线路号 · 线路图 · 车辆信息卡 · 日文竖排曲名 · 光斑/花瓣/星芒/冲击波
 // 全部动画只依赖时间 t 与节拍网格，保证预览与导出完全一致。
 import { clamp01, lerp, ease, bell, spring, smoothstep, hash1, mulberry32, TAU, rgba, derivePalette, hexToRgb } from '../util.js';
+import { routeSegments } from './routes.js';
 import { has } from '../../project.js';
 
 export function createSignature(ctx) {
@@ -30,7 +31,6 @@ export function createSignature(ctx) {
 
   const env = (t, a, b, ein = 0.25, eout = 0.25) => clamp01((t - a) / ein) * (1 - clamp01((t - (b - eout)) / eout));
   const E = (t, a, d, fn = ease.outCubic) => fn(clamp01((t - a) / d));
-  const num = String(info.busNumber || '').trim(); const suffix = has(info.routeSuffix) ? info.routeSuffix : '';
   const jpTitle = (info.songTitle || '').trim();
   const chantEnabled = chantBeat > 3 && chantBeat < S.drop - 0.5;
 
@@ -46,18 +46,7 @@ export function createSignature(ctx) {
   const chipList = chips.slice(0, 5);
 
   // ---- 线路标注：每个镜头可以有自己的线路信息（来自素材标注）；没有标注 → 该段不显示线路文字 ----
-  const tagOf = (clip) => {
-    const tg = clip && clip.tag;
-    if (tg && (has(tg.number) || has(tg.from) || has(tg.to))) return { number: String(tg.number || '').trim(), suffix, from: String(tg.from || '').trim(), to: String(tg.to || '').trim(), via: String(tg.via || '').trim(), bidir: !!tg.bidir };
-    if (info.applyToUntagged !== false && (has(info.busNumber) || has(info.routeFrom) || has(info.routeTo))) return { number: num, suffix, from: info.routeFrom || '', to: info.routeTo || '', via: info.via || '', bidir: false };
-    return null;
-  };
-  const tagKey = (tg) => (tg ? [tg.number, tg.from, tg.to, tg.via, tg.bidir].join('|') : '');
-  const segs = [];
-  for (const sh of (scene ? scene.shots : [])) {
-    const tg = tagOf(sh.clip); const key = tagKey(tg); const last = segs[segs.length - 1];
-    if (last && last.key === key) last.t1 = sh.end; else segs.push({ key, tag: tg, t0: sh.cut, t1: sh.end });
-  }
+  const segs = routeSegments(info, scene);
   // 太短读不清 → 不显示；落点之前是“蓄力段”，只保留取景框与预热描边，不放线路牌（让落点那一下更有冲击力）
   for (const q of segs) q.show = !!q.tag && (q.t1 - q.t0) >= spb * 2.4 && q.t1 > B(S.drop) + spb * 1.5;
   const shown = segs.filter((q) => q.show);

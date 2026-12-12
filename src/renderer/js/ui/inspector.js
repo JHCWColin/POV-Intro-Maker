@@ -108,7 +108,7 @@ export class Inspector {
         row('专辑', this.T('info.album')),
         row('演唱', this.T('info.vocal')), row('作曲', this.T('info.composer')), row('作词', this.T('info.lyricist')), row('编曲', this.T('info.arranger')),
         h('div', { class: 'btns' }, button('从音乐文件 / 歌词自动读取', () => this.actions.readMusicInfo(), { cls: 'sm' })),
-        h('div', { class: 'note' }, '歌名在片头以日文竖排展示，建议使用右侧「风格」里的日文明朝体。'),
+        h('div', { class: 'note' }, '旗舰模板竖排显示歌名，循线模板横排显示。可在「风格」里更换日文字体。'),
       ]),
       this.extraSection(),
     );
@@ -206,19 +206,31 @@ export class Inspector {
     const P = this.panels.style; const st = this.store;
     const sw = h('div', { class: 'swatches' }); const drawSw = () => { clear(sw); for (const c of ACCENTS) { const el = h('div', { class: 'sw' + (st.p.theme.accent.toLowerCase() === c ? ' on' : ''), style: { background: c }, title: c }); el.addEventListener('click', () => { st.update((p) => { p.theme.accent = c; }, { key: 'theme.accent' }); drawSw(); }); sw.append(el); } };
     drawSw(); this.S.add(drawSw);
+    const hud = this.TG('theme.hud', '取景框 HUD（REC / 时码 / 节拍进度）');
+    const tint = this.TG('theme.coverTint', '唱片封面套用主题色');
+    const scrim = this.SL('theme.scrim', { min: 0, max: 1, step: 0.01, label: '文字衬底暗化', def: 0.5, fmt: (v) => Math.round(v * 100) + '%' });
+    const note = h('div', { class: 'note' }, '线路号逐字升起，站名沿线展开。车辆与音乐信息随节拍换页，不使用粒子。');
+    const particles = section('粒子', [
+      this.SL('theme.particles.petal', { min: 0, max: 2, step: 0.05, label: '花瓣', def: 1, fmt: (v) => v.toFixed(2) }), this.SL('theme.particles.bokeh', { min: 0, max: 2, step: 0.05, label: '光斑', def: 1, fmt: (v) => v.toFixed(2) }),
+      this.SL('theme.particles.sparkle', { min: 0, max: 2, step: 0.05, label: '星芒', def: 1, fmt: (v) => v.toFixed(2) }), this.SL('theme.particles.dust', { min: 0, max: 2, step: 0.05, label: '尘埃', def: 1, fmt: (v) => v.toFixed(2) }),
+    ]);
+    const syncTemplate = () => {
+      const id = st.p.template.id;
+      hud.hidden = tint.hidden = particles.hidden = id !== 'signature';
+      scrim.hidden = id === 'basic';
+      note.hidden = id !== 'transit';
+    };
+    this.S.add(syncTemplate); syncTemplate();
     P.append(
-      section('片头主题色', [sw, this.CP('theme.accent', '自定义主题色'), h('div', { class: 'note' }, '主题色会驱动文字渐变、光效、转场光边、粒子与唱片着色；默认浅蓝。')]),
-      section('片头模板', [row('模板', this.SEL('template.id', TEMPLATES.map((t) => ({ value: t.id, label: t.name })))), this.TG('theme.hud', '取景框 HUD（REC / 时码 / 节拍进度）'), this.SL('theme.scrim', { min: 0, max: 1, step: 0.01, label: '文字衬底暗化', def: 0.5, fmt: (v) => Math.round(v * 100) + '%' }), this.TG('theme.coverTint', '唱片封面套用主题色')]),
+      section('片头主题色', [sw, this.CP('theme.accent', '自定义主题色'), h('div', { class: 'note' }, '主题色用于文字、引导线与转场，具体效果取决于片头模板。')]),
+      section('片头模板', [row('模板', this.SEL('template.id', TEMPLATES.map(t => ({ value: t.id, label: t.name })))), note, hud, scrim, tint]),
       section('光效与质感', [
         this.SL('theme.glow', { min: 0, max: 2, step: 0.01, label: '辉光 / 星芒强度', def: 1, fmt: (v) => v.toFixed(2) }),
         this.SL('theme.grain', { min: 0, max: 1.5, step: 0.01, label: '胶片颗粒', def: 0.3, fmt: (v) => v.toFixed(2) }),
         this.SL('theme.vignette', { min: 0, max: 1, step: 0.01, label: '暗角', def: 0.4, fmt: (v) => v.toFixed(2) }),
         this.SL('theme.aberration', { min: 0, max: 2, step: 0.01, label: '色散（RGB 分离）', def: 0.5, fmt: (v) => v.toFixed(2) }),
       ]),
-      section('粒子', [
-        this.SL('theme.particles.petal', { min: 0, max: 2, step: 0.05, label: '花瓣', def: 1, fmt: (v) => v.toFixed(2) }), this.SL('theme.particles.bokeh', { min: 0, max: 2, step: 0.05, label: '光斑', def: 1, fmt: (v) => v.toFixed(2) }),
-        this.SL('theme.particles.sparkle', { min: 0, max: 2, step: 0.05, label: '星芒', def: 1, fmt: (v) => v.toFixed(2) }), this.SL('theme.particles.dust', { min: 0, max: 2, step: 0.05, label: '尘埃', def: 1, fmt: (v) => v.toFixed(2) }),
-      ]),
+      particles,
       section('字体（已离线打包）', [
         h('div', { class: 'note' }, '线路号数字字体'), this.fontPicker('theme.fonts.number', ['latin'], 'num'),
         this.TG('theme.fonts.numberItalic', '线路号使用斜体'),
@@ -229,8 +241,6 @@ export class Inspector {
         h('div', { class: 'divider' }), h('div', { class: 'note' }, '标签字体（REC / FROM / TO …）'), this.fontPicker('theme.fonts.label', ['latin'], 'num'),
       ]),
     );
-    // select 的值是字符串：numberWeight 需要转成数字
-    const wSel = P.querySelector('select'); void wSel;
   }
 
   // ================= 调色 =================
